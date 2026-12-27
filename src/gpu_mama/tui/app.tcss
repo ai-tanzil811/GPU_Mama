@@ -1,0 +1,678 @@
+/* GPU Mama TUI - theme "mission control" (deep space navy + indigo/cyan accents) */
+
+Screen {
+    background: #070b18;
+    color: #e8eeff;
+}
+
+.hidden {
+    display: none;
+}
+
+/* ------------------------------------------------------------------ shared forms */
+.form-row {
+    height: auto;
+    margin-bottom: 1;
+}
+
+.form-field {
+    width: 1fr;
+    height: auto;
+    margin-bottom: 1;
+    margin-right: 1;
+}
+
+.form-field Label,
+.field-label {
+    color: #9fb0d8;
+    text-style: bold;
+    height: auto;
+    margin-bottom: 0;
+    padding: 0 1;
+}
+
+.hint {
+    color: #7c8db5;
+    height: auto;
+    padding: 0 1;
+    margin-bottom: 1;
+}
+
+.hint.center {
+    text-align: center;
+}
+
+.form-error {
+    color: #fecaca;
+    background: #2a1218;
+    border: round #7f1d1d;
+    padding: 0 1;
+    height: auto;
+    margin: 1 0;
+}
+
+Input {
+    background: #0a1022;
+    color: #e8eeff;
+    border: tall #26345c;
+    padding: 0 1;
+}
+
+Input:focus {
+    border: tall #6366f1;
+    background: #0d1530;
+}
+
+Input.-invalid {
+    border: tall #f87171;
+}
+
+Select {
+    width: 1fr;
+}
+
+Select > SelectCurrent {
+    background: #0a1022;
+    color: #e8eeff;
+    border: tall #26345c;
+}
+
+Select:focus > SelectCurrent {
+    border: tall #6366f1;
+}
+
+Switch {
+    background: #0a1022;
+}
+
+.switch-grid {
+    layout: grid;
+    grid-size: 2;
+    grid-gutter: 0 2;
+    height: auto;
+    margin-bottom: 1;
+}
+
+.switch-row {
+    height: 3;
+    width: auto;
+    align-vertical: middle;
+}
+
+.switch-row Switch {
+    margin-right: 1;
+}
+
+.switch-row Label {
+    color: #dbe4ff;
+    height: auto;
+}
+
+Button {
+    height: 3;
+    min-width: 10;
+    margin: 0 1 0 0;
+    background: #1a2544;
+    color: #e8eeff;
+    border: none;
+    text-style: bold;
+}
+
+Button:hover {
+    background: #24325c;
+}
+
+Button:focus {
+    background: #24325c;
+    text-style: bold reverse;
+}
+
+Button.primary {
+    background: #6366f1;
+    color: #ffffff;
+}
+
+Button.primary:hover {
+    background: #7c7ff5;
+}
+
+Button.ghost {
+    background: #111a33;
+    color: #b9c4e6;
+}
+
+Button.ghost:hover {
+    background: #1c2a52;
+}
+
+Button.error {
+    background: #b91c1c;
+    color: #ffffff;
+}
+
+Button.small {
+    height: 1;
+    min-width: 6;
+    padding: 0 1;
+    margin: 0 0 0 1;
+}
+
+Button.active {
+    background: #6366f1;
+    color: #ffffff;
+}
+
+Button.accel {
+    width: 1fr;
+    margin: 0 1 0 0;
+}
+
+Button:disabled {
+    opacity: 0.45;
+    text-style: dim;
+}
+
+/* ------------------------------------------------------------------ onboarding */
+#ob-root {
+    width: 100%;
+    height: 100%;
+    padding: 0 2;
+    background: #070b18;
+}
+
+#ob-banner {
+    height: auto;
+    padding: 1 0 0 0;
+}
+
+#ob-steps {
+    height: auto;
+    text-align: center;
+    padding: 0 0 1 0;
+}
+
+#ob-mid {
+    height: 1fr;
+}
+
+#ob-art {
+    width: 62;
+    height: 100%;
+    padding: 1 0;
+}
+
+#ob-art RocketScene {
+    height: auto;
+}
+
+#ob-right {
+    width: 1fr;
+    height: 100%;
+}
+
+#ob-content {
+    height: 1fr;
+    background: #0d1428;
+    border: round #26345c;
+    padding: 1 2 0 2;
+}
+
+.ob-step {
+    height: auto;
+}
+
+.ob-md {
+    background: transparent;
+    padding: 0;
+    margin: 0 0 1 0;
+    color: #dbe4ff;
+}
+
+.ob-md MarkdownH1 {
+    color: #c7d2fe;
+    text-style: bold;
+}
+
+.ob-md MarkdownH2 {
+    color: #a5b4fc;
+    text-style: bold;
+    margin-top: 1;
+}
+
+.ob-md MarkdownH3 {
+    color: #93c5fd;
+    text-style: bold;
+}
+
+.ob-md MarkdownLink {
+    color: #22d3ee;
+}
+
+.ob-md MarkdownBullet {
+    color: #6366f1;
+}
+
+.summary-box {
+    background: #0a1022;
+    border: round #26345c;
+    padding: 1 2;
+    height: auto;
+    margin-top: 1;
+    color: #c7d2fe;
+}
+
+.status-line {
+    height: auto;
+    min-height: 1;
+    padding: 0 1;
+}
+
+#ob-status {
+    padding: 0 1;
+}
+
+#ob-accel-hint {
+    padding: 0 1 1 1;
+}
+
+#ob-nav {
+    height: 3;
+    align-horizontal: right;
+    padding: 0 0 0 0;
+}
+
+#ob-nav Button {
+    margin: 0 0 0 1;
+}
+
+/* ------------------------------------------------------------------ main screen */
+#topbar {
+    height: 3;
+    padding: 0 1;
+    background: #0b1226;
+    border-bottom: solid #1e2a4a;
+    align-vertical: middle;
+}
+
+#brand {
+    width: auto;
+    padding: 0 2 0 0;
+    content-align: left middle;
+    height: 1;
+}
+
+#top-status {
+    width: 1fr;
+    height: 1;
+    content-align: left middle;
+    color: #9fb0d8;
+}
+
+#topbar Button {
+    margin: 0 0 0 1;
+}
+
+TabbedContent {
+    height: 1fr;
+}
+
+TabbedContent > ContentSwitcher {
+    height: 1fr;
+}
+
+Tabs {
+    background: #0b1226;
+}
+
+Tabs Underline {
+    color: #6366f1;
+}
+
+Tab {
+    color: #8b97b8;
+    padding: 0 2;
+}
+
+Tab:hover {
+    color: #c7d2fe;
+}
+
+Tab.-active {
+    color: #a5b4fc;
+    text-style: bold;
+}
+
+TabPane {
+    height: 1fr;
+    padding: 1 1 0 1;
+}
+
+.pane {
+    background: #0d1428;
+    border: round #1f2c4d;
+    padding: 1;
+    height: 100%;
+}
+
+.muted {
+    color: #7c8db5;
+}
+
+.small {
+    height: auto;
+}
+
+.section-title {
+    color: #c7d2fe;
+    text-style: bold;
+    height: auto;
+    margin-bottom: 1;
+}
+
+/* ------------------------------------------------------------------ ship tab */
+#ship-split {
+    height: 1fr;
+}
+
+#file-pane {
+    width: 36%;
+    margin-right: 1;
+}
+
+#run-pane {
+    width: 1fr;
+}
+
+#file-search {
+    width: 1fr;
+    margin-bottom: 1;
+}
+
+#file-meta {
+    height: auto;
+    padding: 0 1 1 1;
+}
+
+#file-list,
+#runs-list,
+#op-list {
+    height: 1fr;
+    background: #0a1022;
+    border: round #1f2c4d;
+    padding: 0;
+}
+
+ListView > ListItem {
+    background: transparent;
+    padding: 0 1;
+}
+
+ListView > ListItem.-highlight {
+    background: #1e2b55;
+    color: #ffffff;
+}
+
+ListView > ListItem.-hovered {
+    background: #16203f;
+}
+
+.list-line {
+    height: auto;
+    padding: 0;
+    margin: 0;
+    color: #dbe4ff;
+}
+
+.selected-box {
+    background: #0a1022;
+    border: round #1f2c4d;
+    color: #9fb0d8;
+    padding: 1;
+    height: auto;
+    margin-bottom: 1;
+}
+
+.selected-box.has {
+    border: round #6366f1;
+    color: #e8eeff;
+}
+
+#accel-row {
+    height: 3;
+    margin-bottom: 1;
+}
+
+#accel-hint {
+    padding: 0 1 1 1;
+}
+
+#github-hint {
+    padding: 0 1 1 1;
+}
+
+#adv {
+    background: #0a1022;
+    border: round #1f2c4d;
+    padding: 0 1;
+    margin: 0 0 1 0;
+    height: auto;
+}
+
+#adv > Contents {
+    padding: 0 1 1 1;
+    height: auto;
+}
+
+#btn-push {
+    width: 1fr;
+    height: 3;
+    margin: 1 0 0 0;
+}
+
+/* ------------------------------------------------------------------ runs tab */
+#runs-split {
+    height: 1fr;
+}
+
+#runs-pane {
+    width: 42%;
+    margin-right: 1;
+}
+
+#run-detail {
+    width: 1fr;
+}
+
+#runs-summary {
+    height: auto;
+    padding: 0 1 1 1;
+}
+
+#job-title {
+    height: auto;
+    padding: 0 1;
+}
+
+#job-meta {
+    padding: 0 1 1 1;
+    margin-bottom: 0;
+}
+
+#job-actions {
+    height: 1;
+    margin-bottom: 1;
+}
+
+#job-actions Button {
+    margin: 0 1 0 0;
+}
+
+#job-log,
+#job-klog,
+#op-output {
+    height: 1fr;
+    min-height: 5;
+    background: #070b18;
+    border: round #1f2c4d;
+    padding: 0 1;
+    margin-bottom: 1;
+    color: #c7d2fe;
+}
+
+/* ------------------------------------------------------------------ toolbox tab */
+#tool-split {
+    height: 1fr;
+}
+
+#tool-left {
+    width: 38%;
+    margin-right: 1;
+}
+
+#op-category {
+    margin-bottom: 1;
+}
+
+#op-desc {
+    padding: 1 1 0 1;
+    height: auto;
+}
+
+#op-form-pane {
+    width: 1fr;
+}
+
+#op-title {
+    height: auto;
+    padding: 0 1;
+}
+
+#op-fields {
+    height: auto;
+    padding: 0 1;
+}
+
+#op-actions {
+    height: 3;
+    margin: 1 0 0 0;
+    align-vertical: middle;
+}
+
+#op-status {
+    height: 1;
+    width: 1fr;
+    content-align: right middle;
+    padding: 0 1;
+}
+
+#op-output {
+    margin-top: 1;
+}
+
+/* ------------------------------------------------------------------ about / guide */
+#about-pane,
+#guide-pane {
+    background: #0d1428;
+    border: round #1f2c4d;
+    padding: 1 2;
+}
+
+#about-md,
+#guide-md {
+    background: transparent;
+    padding: 0 1;
+    margin: 0;
+    color: #dbe4ff;
+}
+
+#about-md MarkdownH1,
+#guide-md MarkdownH1 {
+    color: #c7d2fe;
+    text-style: bold;
+}
+
+#about-md MarkdownH2,
+#guide-md MarkdownH2 {
+    color: #a5b4fc;
+    text-style: bold;
+}
+
+#about-md MarkdownH3,
+#guide-md MarkdownH3 {
+    color: #93c5fd;
+    text-style: bold;
+}
+
+#about-md MarkdownLink,
+#guide-md MarkdownLink {
+    color: #22d3ee;
+}
+
+#guide-md MarkdownCodeBlock,
+#guide-md MarkdownFence {
+    background: #0a1022;
+    color: #a5f3fc;
+}
+
+#about-actions {
+    height: 3;
+    margin-top: 1;
+}
+
+/* ------------------------------------------------------------------ modals */
+ConfirmScreen,
+SettingsScreen {
+    align: center middle;
+    background: #03050d 75%;
+}
+
+.dialog {
+    background: #0d1428;
+    border: round #6366f1;
+    padding: 1 2;
+    height: auto;
+    width: 90;
+    max-width: 96%;
+    max-height: 92%;
+}
+
+.dialog-small {
+    width: 72;
+}
+
+.dialog-settings {
+    width: 104;
+    height: 92%;
+    padding: 1 2 0 2;
+}
+
+.dialog-title {
+    color: #c7d2fe;
+    text-style: bold;
+    height: auto;
+    padding-bottom: 1;
+}
+
+.dialog-msg {
+    color: #b9c4e6;
+    height: auto;
+    padding-bottom: 1;
+}
+
+.dialog-buttons {
+    height: auto;
+    align-horizontal: right;
+    padding: 1 0;
+}
+
+.dialog-buttons Button {
+    margin: 0 0 0 1;
+}
+
+.section-title {
+    padding: 0;
+}
+
+.dialog .form-field {
+    margin-right: 1;
+}

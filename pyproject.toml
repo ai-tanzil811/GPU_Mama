@@ -1,0 +1,95 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "gpu-mama"
+dynamic = ["version"]
+description = "Run notebooks and scripts on Kaggle GPUs/TPUs from your terminal - guided TUI, complete Kaggle toolbox, automatic versioned output fetch."
+readme = "README.md"
+requires-python = ">=3.9"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [
+    { name = "Ashraful Islam Tanzil", email = "ahmedtanzil174@gmail.com" },
+]
+maintainers = [
+    { name = "Ashraful Islam Tanzil", email = "ahmedtanzil174@gmail.com" },
+]
+keywords = [
+    "kaggle",
+    "kaggle-api",
+    "kaggle-cli",
+    "gpu",
+    "tpu",
+    "notebook",
+    "jupyter",
+    "machine-learning",
+    "deep-learning",
+    "tui",
+    "textual",
+    "cli",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Education",
+    "Intended Audience :: Science/Research",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Topic :: Software Development :: User Interfaces",
+]
+dependencies = [
+    "textual>=1.0",
+    "rich>=13",
+    "kaggle>=1.6",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8",
+    "build>=1.2",
+    "twine>=5",
+]
+
+[project.scripts]
+gpu-mama = "gpu_mama.cli:run"
+gpumama = "gpu_mama.cli:run"
+
+[project.urls]
+Homepage = "https://aitanzil.me"
+"About the author" = "https://aitanzil.me"
+Repository = "https://github.com/ai-tanzil811/gpu-mama"
+Issues = "https://github.com/ai-tanzil811/gpu-mama/issues"
+Changelog = "https://github.com/ai-tanzil811/gpu-mama/blob/main/CHANGELOG.md"
+
+[tool.hatch.version]
+path = "src/gpu_mama/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/gpu_mama"]
+
+[tool.hatch.build.targets.sdist]
+include = [
+    "/src",
+    "/tests",
+    "/examples",
+    "/README.md",
+    "/LICENSE",
+    "/CHANGELOG.md",
+    "/pyproject.toml",
+    "/build_zipapp.py",
+    "/GpuMama.cmd",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

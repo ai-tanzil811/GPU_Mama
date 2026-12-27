@@ -1,0 +1,5 @@
+# Extra packages to pip-install inside the Kaggle run.
+# GPU Mama injects this file into the uploaded copy of your script/notebook
+# when Internet is enabled. Your local file is never modified.
+numpy
+pandas
