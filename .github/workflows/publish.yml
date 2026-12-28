@@ -1,28 +1,74 @@
-name: Publish to PyPI
+name: Release (PyPI + installers)
+
+# Fully pipelined: pushing to main with a NEW __version__ in
+# src/gpu_mama/__init__.py runs tests, uploads to PyPI, builds the Windows
+# installer + macOS DMG, and publishes a GitHub Release with those assets.
+# If the version is already on PyPI, every other job is skipped.
 
 on:
-  release:
-    types: [published]
+  push:
+    branches: [main]
   workflow_dispatch:
-    inputs:
-      target:
-        description: "Where to publish (testpypi or pypi)"
-        required: false
-        default: "pypi"
-        type: choice
-        options: [pypi, testpypi]
 
 permissions:
-  contents: read
+  contents: write
+
+concurrency:
+  group: release-main
+  cancel-in-progress: false
 
 jobs:
-  build:
-    name: Build sdist + wheel and run tests (Python ${{ matrix.python-version }})
+  version:
+    name: Check version against PyPI
     runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.check.outputs.version }}
+      publish: ${{ steps.check.outputs.publish }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: check
+        name: Read __version__ and ask PyPI
+        run: |
+          python3 - <<'EOF'
+          import os, re, urllib.request, urllib.error
+          text = open("src/gpu_mama/__init__.py", encoding="utf-8").read()
+          version = re.search(r'__version__\s*=\s*"([^"]+)"', text).group(1)
+          exists = False
+          try:
+              req = urllib.request.Request(
+                  "https://pypi.org/pypi/gpu-mama/%s/json" % version,
+                  headers={"User-Agent": "gpu-mama-ci"},
+              )
+              with urllib.request.urlopen(req, timeout=20) as r:
+                  exists = r.status == 200
+          except urllib.error.HTTPError as e:
+              if e.code != 404:
+                  print("PyPI check HTTP error:", e)
+          except Exception as e:
+              print("PyPI check error:", e)
+          publish = not exists
+          print(f"version={version} exists_on_pypi={exists} publish={publish}")
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as f:
+              f.write(f"version={version}\n")
+              f.write(f"publish={'true' if publish else 'false'}\n")
+          EOF
+
+  test:
+    name: Test (Python ${{ matrix.python-version }})
+    needs: version
+    if: needs.version.outputs.publish == 'true'
+    runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        python-version: ["3.9", "3.12", "3.13"]
+        include:
+          # ubuntu-latest is Ubuntu 26.04, which has no prebuilt Python 3.9.
+          - python-version: "3.9"
+            os: ubuntu-24.04
+          - python-version: "3.12"
+            os: ubuntu-latest
+          - python-version: "3.13"
+            os: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -36,29 +82,41 @@ jobs:
         run: python -m pytest
       - name: Run end-to-end smoke test
         run: python tests/smoke_test.py
-      - name: Build distributions (3.13 only)
-        if: matrix.python-version == '3.13'
+
+  build:
+    name: Build sdist + wheel
+    needs: [version, test]
+    if: needs.version.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install build tools
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install build twine
+      - name: Build distributions
         run: python -m build
-      - name: Validate metadata (3.13 only)
-        if: matrix.python-version == '3.13'
+      - name: Validate metadata
         run: python -m twine check dist/*
-      - name: Upload distributions (3.13 only)
-        if: matrix.python-version == '3.13'
+      - name: Upload distributions
         uses: actions/upload-artifact@v4
         with:
           name: dist
           path: dist/*
 
-  publish:
+  publish-pypi:
     name: Publish to PyPI
-    needs: build
-    if: github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && inputs.target == 'pypi')
+    needs: [version, build]
+    if: needs.version.outputs.publish == 'true'
     runs-on: ubuntu-latest
     environment:
       name: pypi
       url: https://pypi.org/project/gpu-mama/
     permissions:
-      id-token: write # Trusted Publishing (OIDC)
+      id-token: write # Trusted Publishing (OIDC) fallback when no secret is set
     env:
       PYPI_API_TOKEN: ${{ secrets.PYPI_API_TOKEN }}
     steps:
@@ -66,30 +124,77 @@ jobs:
         with:
           name: dist
           path: dist
-      - name: Publish with an API token (used when the PYPI_API_TOKEN secret is set)
+      - name: Publish with API token (used when the PYPI_API_TOKEN secret is set)
         if: env.PYPI_API_TOKEN != ''
         uses: pypa/gh-action-pypi-publish@release/v1
         with:
           password: ${{ env.PYPI_API_TOKEN }}
-      - name: Publish with Trusted Publishing (default; needs a PyPI Trusted Publisher for this repo)
+      - name: Publish with Trusted Publishing (needs a PyPI Trusted Publisher for this repo)
         if: env.PYPI_API_TOKEN == ''
         uses: pypa/gh-action-pypi-publish@release/v1
 
-  publish-testpypi:
-    name: Publish to TestPyPI (manual)
-    needs: build
-    if: github.event_name == 'workflow_dispatch' && inputs.target == 'testpypi'
+  installer-windows:
+    name: Build Windows installer (.exe)
+    needs: [version, test]
+    if: needs.version.outputs.publish == 'true'
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install package + build tools
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev]" pyinstaller pillow
+      - name: Build Windows installer
+        run: python build_exe.py
+      - name: Upload installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: installer-windows
+          path: release/GPU-Mama-Setup-*.exe
+
+  installer-macos:
+    name: Build macOS disk image (.dmg)
+    needs: [version, test]
+    if: needs.version.outputs.publish == 'true'
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install package + build tools
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev]" pyinstaller pillow
+      - name: Build macOS DMG
+        run: python build_exe.py
+      - name: Upload DMG
+        uses: actions/upload-artifact@v4
+        with:
+          name: installer-macos
+          path: release/GPU-Mama-*.dmg
+
+  release:
+    name: Create GitHub Release
+    needs: [version, publish-pypi, installer-windows, installer-macos]
+    if: needs.version.outputs.publish == 'true'
     runs-on: ubuntu-latest
-    environment:
-      name: testpypi
-      url: https://test.pypi.org/project/gpu-mama/
-    permissions:
-      id-token: write # Trusted Publishing (OIDC)
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: dist
-          path: dist
-      - uses: pypa/gh-action-pypi-publish@release/v1
+          name: installer-windows
+          path: artifacts
+      - uses: actions/download-artifact@v4
         with:
-          repository-url: https://test.pypi.org/legacy/
+          name: installer-macos
+          path: artifacts
+      - name: Publish GitHub Release with installer assets
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ needs.version.outputs.version }}
+          name: GPU Mama v${{ needs.version.outputs.version }}
+          generate_release_notes: true
+          files: artifacts/*

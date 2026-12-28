@@ -373,17 +373,32 @@ python -m pip install --force-reinstall dist/gpu_mama-<version>-py3-none-any.whl
 gpu-mama --version && gpu-mama about && gpu-mama op --list
 ```
 
-Publish (needs a PyPI API token, or configure [Trusted Publishing](https://docs.pypi.org/trusted-publishers/)
-for the GitHub workflow in `.github/workflows/publish.yml`):
+### Automatic release pipeline (`.github/workflows/publish.yml`)
+
+Pushing to `main` with a **new** version in `src/gpu_mama/__init__.py` is all you need to do:
+
+1. `version` job reads `__version__` and asks PyPI whether that version already exists. If it does
+   (or the push didn't bump the version), every other job is skipped.
+2. `test` runs pytest + the smoke test on Python 3.9, 3.12 and 3.13.
+3. `build` creates the sdist + wheel and runs `twine check`.
+4. `publish-pypi` uploads to PyPI using the repository secret `PYPI_API_TOKEN` (Settings →
+   Secrets and variables → Actions → **Secrets**). If the secret is absent it falls back to
+   PyPI [Trusted Publishing](https://docs.pypi.org/trusted-publishers/) (OIDC, environment `pypi`).
+5. `installer-windows` and `installer-macos` run `build_exe.py` to produce the `.exe` installer and
+   `.dmg`.
+6. `release` creates the GitHub Release `v<version>` (auto-generated notes) and attaches both
+   installers as release assets.
+
+So a release is just:
 
 ```bash
-python -m twine upload dist/*         # username: __token__, password: pypi-...
+# bump __version__ in src/gpu_mama/__init__.py, then:
+git commit -am "Release v1.1.0" && git push origin main
 ```
 
-With GitHub Trusted Publishing: create a pending publisher on PyPI for the `gpu-mama` project
-pointing at this repository, workflow `publish.yml` and environment `pypi`; then publish a GitHub
-Release (or run the workflow manually). The same workflow falls back to a `PYPI_API_TOKEN` secret if
-set.
+To publish by hand instead: `python -m twine upload dist/*` (username `__token__`, password
+`pypi-...`). Note: the first ever upload of a new PyPI project needs an **account-scoped** token —
+project-scoped tokens can only be created after the project exists.
 
 Optional single-file zipapp (no install needed; run with any Python 3.9+): `python build_zipapp.py`
 creates `release/gpu-mama.pyz` + `release/GpuMama.cmd`. It is kept outside `dist/` so the PyPI
