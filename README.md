@@ -67,31 +67,42 @@ pip install -e ".[dev]"
 
 Two console scripts are installed: `gpu-mama` and the shorter `gpumama`.
 
-### Standalone executable (no terminal, no Python install)
+### Standalone installer (no terminal, no Python install)
 
-If you can't (or don't want to) use `pip`, grab the prebuilt executable from the
-**Releases** page and double-click it:
+If you can't (or don't want to) use `pip`, download the installer from the
+**Releases** page and run it:
 
-- **Windows** — `GPU Mama.exe` (single-file `.exe`, no install needed)
-- **macOS** — `GPU Mama.app` (drag to Applications, then double-click)
+- **Windows** — `GPU-Mama-Setup-<version>.exe` — a standard installer wizard (no
+  admin rights needed). It installs per-user to `%LOCALAPPDATA%\Programs\GPU Mama`,
+  adds a **Start Menu** shortcut (plus optional Desktop shortcut) and an
+  **Uninstall** entry in *Settings → Apps*.
+- **macOS** — `GPU-Mama-<version>.dmg` — open it and drag **GPU Mama** to
+  *Applications*, then double-click it. (The app is unsigned; the first launch
+  needs right-click → **Open** or *System Settings → Privacy & Security → Open Anyway*.)
 
 On first launch the app opens its local web UI in your default browser at
-`127.0.0.1:8765` (you can still open a terminal and run `gpu-mama tui` / `gpu-mama onboard`
-if you prefer). The onboarding wizard walks you through entering your Kaggle API key,
-picking a workspace and setting defaults — all through software, never the terminal.
+`127.0.0.1:8765` (you can still run `gpu-mama tui` / `gpu-mama onboard` in a
+terminal if you prefer). The onboarding wizard walks you through entering your
+Kaggle API key, picking a workspace and setting defaults — all through software,
+never the terminal.
 
-Build the executables yourself from a checkout:
+Build the installers yourself from a checkout:
 
 ```bash
-# Windows -> release/GPU Mama.exe   (run this host: Windows)
+# Windows -> release/GPU-Mama-Setup-<version>.exe   (run on Windows)
+#   auto-downloads portable NSIS into .build-tools/ if you don't have it installed
 python build_exe.py
 
-# macOS   -> release/GPU Mama.app   (run this host: macOS)
+# macOS   -> release/GPU-Mama-<version>.dmg          (run on macOS; uses hdiutil)
 python build_exe.py
 ```
 
-The existing zipapp (`release/gpu-mama.pyz` + `release/GpuMama.cmd`) is also kept
-alongside the executable and runs on any machine with Python 3.9+.
+Publishing a GitHub Release also runs `.github/workflows/installers.yml`, which
+builds both installers on `windows-latest` / `macos-latest` and attaches them to
+the release assets.
+
+The zipapp (`release/gpu-mama.pyz` + `release/GpuMama.cmd`) is still built for
+machines that already have Python 3.9+.
 
 ## Quick start
 
@@ -379,6 +390,11 @@ creates `release/gpu-mama.pyz` + `release/GpuMama.cmd`. It is kept outside `dist
 artifacts there stay clean, and it is not called `build.py` because that would shadow the installed
 `build` package for `python -m build`.
 
+Standalone installers: `python build_exe.py` builds a one-dir PyInstaller bundle in
+`build/pyinstaller/` and packages it into `release/GPU-Mama-Setup-<version>.exe` (Windows, via NSIS)
+or `release/GPU-Mama-<version>.dmg` (macOS, via `hdiutil`). The PyInstaller build uses its own
+work/dist paths so it never touches `dist/` (the PyPI artifacts).
+
 ## Project layout
 
 ```text
@@ -403,9 +419,14 @@ gpu-mama/
       app.tcss              theme
   tests/                    pytest suite + smoke_test.py (fake kaggle CLI, no network)
   examples/                 sample script, notebook, requirements.txt
+  _entry.py                 frozen entry point for PyInstaller
+  build_exe.py              builds Windows installer (.exe) / macOS DMG (.dmg)
+  gpu-mama.spec             PyInstaller one-dir spec (Windows .exe / macOS .app)
+  installer.nsi             NSIS installer script (shortcuts, uninstaller, per-user)
+  assets/gpu-mama.ico       app icon (Windows installer + exe)
   build_zipapp.py           zipapp builder (outputs release/gpu-mama.pyz)
   GpuMama.cmd            Windows launcher for the zipapp
-  .github/workflows/        publish.yml: tests, build, Trusted Publishing to PyPI
+  .github/workflows/        publish.yml (PyPI) + installers.yml (release .exe/.dmg)
   CHANGELOG.md, LICENSE, README.md
 ```
 

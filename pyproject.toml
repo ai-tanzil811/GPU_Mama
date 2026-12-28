@@ -87,6 +87,11 @@ include = [
     "/CHANGELOG.md",
     "/pyproject.toml",
     "/build_zipapp.py",
+    "/build_exe.py",
+    "/installer.nsi",
+    "/gpu-mama.spec",
+    "/_entry.py",
+    "/assets",
     "/GpuMama.cmd",
 ]
 

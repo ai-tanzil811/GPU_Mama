@@ -5,21 +5,26 @@ PyInstaller spec for GPU Mama.
 
 Builds a distributable executable for the current host platform:
 
-    # Windows -> release/GPU Mama.exe   (run this host: Windows)
+    # Windows -> dist/GPU Mama/GPU Mama.exe   (run this host: Windows)
+    # macOS   -> dist/GPU Mama.app            (run this host: macOS)
     python build_exe.py
 
-    # macOS   -> release/GPU Mama.app   (run this host: macOS)
-    python build_exe.py
-
-The spec is platform-conditional: on Windows it builds a one-file EXE; on macOS
-it builds a one-file .app bundle. Branding (icons) can be added by dropping an
-icon file next to this spec and pointing `icon=` at it.
+We build in **one-dir** mode (not one-file) on purpose: one-file executables
+re-extract the whole bundle to a temp folder on every launch (10-15s on
+Windows), whereas one-dir starts in about a second. On Windows the one-dir
+output is then wrapped into a proper `GPU Mama Setup.exe` installer by
+`build_exe.py` + `installer.nsi`.
 """
 
+import os
 import sys
-from PyInstaller.building.build_main import Analysis, PYZ, EXE, BUNDLE
+from PyInstaller.building.build_main import Analysis, PYZ, EXE, BUNDLE, COLLECT
 
 block_cipher = None
+ICON_ICO = "assets/gpu-mama.ico"
+ICON_ICNS = "assets/gpu-mama.icns"
+icon_win = ICON_ICO if os.path.exists(ICON_ICO) else None
+icon_mac = ICON_ICNS if os.path.exists(ICON_ICNS) else None
 
 a = Analysis(
     ["_entry.py"],
@@ -55,13 +60,40 @@ pyz = PYZ(a.pure, a.zipped_data, cipher=block_cipher)
 name = "GPU Mama"
 
 if sys.platform == "darwin":
-    # macOS -> one-file .app bundle (double-clickable, no terminal window)
-    BUNDLE(
+    # macOS -> one-dir .app bundle (double-clickable, opens the web UI in the browser)
+    exe = EXE(
         pyz,
         a.scripts,
         [],
+        exclude_binaries=True,
+        name=name,
+        debug=False,
+        bootloader_ignore_signals=False,
+        strip=False,
+        upx=True,
+        upx_exclude=[],
+        runtime_tmpdir=None,
+        console=False,  # no terminal window for Mac users (web UI opens in browser)
+        disable_windowed_traceback=False,
+        argv_emulation=False,
+        target_arch=None,
+        codesign_identity=None,
+        entitlements_file=None,
+    )
+    coll = COLLECT(
+        exe,
+        a.binaries,
+        a.zipfiles,
+        a.datas,
+        strip=False,
+        upx=True,
+        upx_exclude=[],
+        name=name,
+    )
+    app = BUNDLE(
+        coll,
         name=name + ".app",
-        icon=None,  # drop a .icns next to this spec and set icon="GPU Mama.icns" to brand it
+        icon=icon_mac,
         bundle_identifier="me.aitanzil.gpumama",
         info_plist={
             "NSHighResolutionCapable": "True",
@@ -70,14 +102,12 @@ if sys.platform == "darwin":
         },
     )
 else:
-    # Windows (and Linux) -> one-file executable
-    EXE(
+    # Windows (and Linux) -> one-dir executable that starts fast.
+    exe = EXE(
         pyz,
         a.scripts,
-        a.binaries,
-        a.zipfiles,
-        a.datas,
         [],
+        exclude_binaries=True,
         name=name,
         debug=False,
         bootloader_ignore_signals=False,
@@ -85,11 +115,21 @@ else:
         upx=True,
         upx_exclude=[],
         runtime_tmpdir=None,
-        console=True,  # keep a console so startup errors are visible; set False to hide it
-        disabled_windowed=False,
+        console=True,  # keeps a console so startup errors are visible; the browser UI opens automatically
+        disable_windowed_traceback=False,
         argv_emulation=False,
         target_arch=None,
         codesign_identity=None,
         entitlements_file=None,
-        icon=None,  # drop an .ico next to this spec and set icon="GPU Mama.ico" to brand it
+        icon=icon_win,
+    )
+    coll = COLLECT(
+        exe,
+        a.binaries,
+        a.zipfiles,
+        a.datas,
+        strip=False,
+        upx=True,
+        upx_exclude=[],
+        name=name,
     )
