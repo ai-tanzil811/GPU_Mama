@@ -67,6 +67,32 @@ pip install -e ".[dev]"
 
 Two console scripts are installed: `gpu-mama` and the shorter `gpumama`.
 
+### Standalone executable (no terminal, no Python install)
+
+If you can't (or don't want to) use `pip`, grab the prebuilt executable from the
+**Releases** page and double-click it:
+
+- **Windows** — `GPU Mama.exe` (single-file `.exe`, no install needed)
+- **macOS** — `GPU Mama.app` (drag to Applications, then double-click)
+
+On first launch the app opens its local web UI in your default browser at
+`127.0.0.1:8765` (you can still open a terminal and run `gpu-mama tui` / `gpu-mama onboard`
+if you prefer). The onboarding wizard walks you through entering your Kaggle API key,
+picking a workspace and setting defaults — all through software, never the terminal.
+
+Build the executables yourself from a checkout:
+
+```bash
+# Windows -> release/GPU Mama.exe   (run this host: Windows)
+python build_exe.py
+
+# macOS   -> release/GPU Mama.app   (run this host: macOS)
+python build_exe.py
+```
+
+The existing zipapp (`release/gpu-mama.pyz` + `release/GpuMama.cmd`) is also kept
+alongside the executable and runs on any machine with Python 3.9+.
+
 ## Quick start
 
 1. **Get a Kaggle API token** - go to [kaggle.com/settings](https://www.kaggle.com/settings) -> **API**

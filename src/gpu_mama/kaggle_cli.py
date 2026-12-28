@@ -72,43 +72,107 @@ def _wrap_cmd(exe, args):
     return [exe] + list(args)
 
 
-def run_kaggle(args, creds=None, timeout=180):
-    """Run `kaggle <args>`. Returns (returncode, combined_output). Never raises for CLI errors."""
-    exe = find_kaggle()
-    if not exe:
-        raise GpuMamaError(
-            "Kaggle CLI was not found. Install it with:  python -m pip install kaggle  "
-            "(then reopen GPU Mama)."
-        )
+def _run_kaggle_in_process(args, creds, timeout=180):
+    """Run the Kaggle CLI in-process (used when the app is bundled into an .exe/.app and no
+    standalone ``kaggle`` executable is available on the user's PATH).
+
+    It imports the bundled ``kaggle.cli`` package, substitutes ``sys.argv`` with the kaggle
+    subcommand arguments, captures stdout/stderr and the exit code (``kaggle.cli.main`` calls
+    ``exit(1)`` on failure), and restores everything afterwards.
+    """
+    import io
+    import contextlib
+
+    from kaggle.cli import main as kaggle_main
+
     creds = creds or config.get_kaggle_creds()
     if not creds:
         raise GpuMamaError(
             "Kaggle credentials are missing. Add your Kaggle username and API key in Settings, "
             "or create ~/.kaggle/kaggle.json."
         )
+
     env = os.environ.copy()
     env["KAGGLE_USERNAME"] = creds["username"]
     env["KAGGLE_KEY"] = creds["key"]
     env["GPU_MAMA"] = "1"
+    old_env = {k: os.environ.get(k) for k in ("KAGGLE_USERNAME", "KAGGLE_KEY", "GPU_MAMA")}
+    os.environ.update(env)
+
+    old_argv = sys.argv[:]
+    sys.argv = ["kaggle"] + list(args)
+
+    out_buf = io.StringIO()
+    err_buf = io.StringIO()
+    rc = 0
     try:
-        proc = subprocess.run(
-            _wrap_cmd(exe, args),
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-            timeout=timeout,
-            env=env,
-            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
-        )
-    except subprocess.TimeoutExpired:
-        return 124, "kaggle %s timed out after %s seconds." % (" ".join(args[:2]), timeout)
-    except Exception as exc:
-        return 1, "Failed to run Kaggle CLI: %s" % exc
-    out = strip_ansi(proc.stdout or "")
-    err = strip_ansi(proc.stderr or "")
+        with contextlib.redirect_stdout(out_buf), contextlib.redirect_stderr(err_buf):
+            try:
+                kaggle_main()
+            except SystemExit as exc:
+                rc = int(exc.code or 0)
+    except Exception as exc:  # noqa: BLE001
+        rc = 1
+        err_buf.write("Failed to run Kaggle CLI: %s" % exc)
+    finally:
+        sys.argv = old_argv
+        for k, v in old_env.items():
+            if v is None:
+                os.environ.pop(k, None)
+            else:
+                os.environ[k] = v
+
+    out = strip_ansi(out_buf.getvalue())
+    err = strip_ansi(err_buf.getvalue())
     combined = "\n".join(x for x in (out.strip(), err.strip()) if x)
-    return proc.returncode, combined
+    return rc, combined
+
+
+def run_kaggle(args, creds=None, timeout=180):
+    """Run `kaggle <args>`. Returns (returncode, combined_output). Never raises for CLI errors.
+
+    When the app is frozen into a single-file executable (PyInstaller) there is no separate
+    ``kaggle`` console script on PATH, so we fall back to running the bundled Kaggle CLI
+    in-process via :func:`_run_kaggle_in_process`.
+    """
+    exe = find_kaggle()
+    if not exe and not getattr(sys, "frozen", False):
+        raise GpuMamaError(
+            "Kaggle CLI was not found. Install it with:  python -m pip install kaggle  "
+            "(then reopen GPU Mama)."
+        )
+    if exe:
+        creds = creds or config.get_kaggle_creds()
+        if not creds:
+            raise GpuMamaError(
+                "Kaggle credentials are missing. Add your Kaggle username and API key in Settings, "
+                "or create ~/.kaggle/kaggle.json."
+            )
+        env = os.environ.copy()
+        env["KAGGLE_USERNAME"] = creds["username"]
+        env["KAGGLE_KEY"] = creds["key"]
+        env["GPU_MAMA"] = "1"
+        try:
+            proc = subprocess.run(
+                _wrap_cmd(exe, args),
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                timeout=timeout,
+                env=env,
+                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+            )
+        except subprocess.TimeoutExpired:
+            return 124, "kaggle %s timed out after %s seconds." % (" ".join(args[:2]), timeout)
+        except Exception as exc:
+            return 1, "Failed to run Kaggle CLI: %s" % exc
+        out = strip_ansi(proc.stdout or "")
+        err = strip_ansi(proc.stderr or "")
+        combined = "\n".join(x for x in (out.strip(), err.strip()) if x)
+        return proc.returncode, combined
+    # Bundled / frozen: run Kaggle in-process.
+    return _run_kaggle_in_process(args, creds, timeout=timeout)
 
 
 def parse_kernel_status(output):

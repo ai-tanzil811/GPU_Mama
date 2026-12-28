@@ -703,8 +703,16 @@ def build_parser():
     return parser
 
 
+def _is_frozen() -> bool:
+    return bool(getattr(sys, "frozen", False))
+
+
 def main(argv=None):
     argv = list(sys.argv[1:] if argv is None else argv)
+    if _is_frozen() and not argv:
+        # Frozen (.exe / .app) with no arguments: open the local web GUI so users who can't use a
+        # terminal still get a graphical setup + run experience.
+        argv = ["gui"]
     if argv and argv[0] == "op":
         try:
             tokens, workspace, as_json = _extract_global_op_flags(argv[1:])
